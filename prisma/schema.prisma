@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum JobStatus {
+  OPEN
+  PAUSED
+  CLOSED
+}
+
+enum Stage {
+  APPLIED
+  SCREENING
+  INTERVIEW
+  OFFER
+  HIRED
+  REJECTED
+}
+
+model User {
+  id         String      @id @default(cuid())
+  name       String
+  email      String      @unique
+  createdAt  DateTime    @default(now())
+  jobs       Job[]
+  notes      Note[]
+  interviews Interview[]
+}
+
+model Job {
+  id          String     @id @default(cuid())
+  title       String
+  department  String
+  location    String?
+  description String?
+  status      JobStatus  @default(OPEN)
+  postedById  String
+  postedBy    User       @relation(fields: [postedById], references: [id])
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  candidates  Candidate[]
+  notes       Note[]
+}
+
+model Candidate {
+  id         String      @id @default(cuid())
+  jobId      String
+  job        Job         @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  name       String
+  email      String
+  stage      Stage       @default(APPLIED)
+  resumeUrl  String?
+  notes      String?
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  interviews Interview[]
+}
+
+model Interview {
+  id              String    @id @default(cuid())
+  candidateId     String
+  candidate       Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  scheduledAt     DateTime
+  durationMinutes Int       @default(60)
+  interviewerId   String?
+  interviewer     User?     @relation(fields: [interviewerId], references: [id])
+  format          String?
+  notes           String?
+  createdAt       DateTime  @default(now())
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  jobId     String
+  job       Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User     @relation(fields: [authorId], references: [id])
+  body      String
+  createdAt DateTime @default(now())
+}
