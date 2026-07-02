@@ -8,7 +8,10 @@ export default async function EditJobPage({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const job = await prisma.job.findUnique({ where: { id } });
+  const job = await prisma.job.findUnique({
+    where: { id },
+    include: { tags: { orderBy: { label: "asc" } } },
+  });
   if (!job) notFound();
 
   return (
@@ -21,6 +24,7 @@ export default async function EditJobPage({
         location: job.location,
         description: job.description,
         status: job.status,
+        tags: job.tags.map((t) => t.label),
       }}
     />
   );

@@ -23,14 +23,29 @@ enum Stage {
   REJECTED
 }
 
+enum UserRole {
+  RECRUITER
+  HIRING_MANAGER
+}
+
+enum OfferRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
 model User {
-  id         String      @id @default(cuid())
-  name       String
-  email      String      @unique
-  createdAt  DateTime    @default(now())
-  jobs       Job[]
-  notes      Note[]
-  interviews Interview[]
+  id                     String         @id @default(cuid())
+  name                   String
+  email                  String         @unique
+  role                   UserRole       @default(RECRUITER)
+  createdAt              DateTime       @default(now())
+  jobs                   Job[]
+  notes                  Note[]
+  interviews             Interview[]
+  submittedOfferRequests OfferRequest[] @relation("OfferRequestRequestedBy")
+  reviewedOfferRequests  OfferRequest[] @relation("OfferRequestReviewedBy")
+  stageChangeLogs        StageChangeLog[] @relation("StageChangeLogChangedBy")
 }
 
 model Job {
@@ -46,20 +61,29 @@ model Job {
   updatedAt   DateTime   @updatedAt
   candidates  Candidate[]
   notes       Note[]
+  tags        Tag[]
+}
+
+model Tag {
+  id    String @id @default(cuid())
+  label String @unique
+  jobs  Job[]
 }
 
 model Candidate {
-  id         String      @id @default(cuid())
-  jobId      String
-  job        Job         @relation(fields: [jobId], references: [id], onDelete: Cascade)
-  name       String
-  email      String
-  stage      Stage       @default(APPLIED)
-  resumeUrl  String?
-  notes      String?
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
-  interviews Interview[]
+  id            String         @id @default(cuid())
+  jobId         String
+  job           Job            @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  name          String
+  email         String
+  stage         Stage          @default(APPLIED)
+  resumeUrl     String?
+  notes         String?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  interviews      Interview[]
+  offerRequests   OfferRequest[]
+  stageChangeLogs StageChangeLog[]
 }
 
 model Interview {
@@ -83,4 +107,32 @@ model Note {
   author    User     @relation(fields: [authorId], references: [id])
   body      String
   createdAt DateTime @default(now())
+}
+
+model OfferRequest {
+  id              String             @id @default(cuid())
+  candidateId     String
+  candidate       Candidate          @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  requestedById   String
+  requestedBy     User               @relation("OfferRequestRequestedBy", fields: [requestedById], references: [id])
+  targetStage     Stage
+  status          OfferRequestStatus @default(PENDING)
+  rejectionReason String?
+  reviewedById    String?
+  reviewedBy      User?              @relation("OfferRequestReviewedBy", fields: [reviewedById], references: [id])
+  reviewedAt      DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+}
+
+model StageChangeLog {
+  id          String    @id @default(cuid())
+  candidateId String
+  candidate   Candidate @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  fromStage   Stage
+  toStage     Stage
+  changedById String
+  changedBy   User      @relation("StageChangeLogChangedBy", fields: [changedById], references: [id])
+  message     String?
+  createdAt   DateTime  @default(now())
 }

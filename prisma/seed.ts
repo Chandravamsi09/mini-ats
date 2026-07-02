@@ -6,17 +6,56 @@ async function main() {
   // wipe (order matters for FK constraints)
   await prisma.interview.deleteMany();
   await prisma.note.deleteMany();
+  await prisma.stageChangeLog.deleteMany();
+  await prisma.offerRequest.deleteMany();
   await prisma.candidate.deleteMany();
   await prisma.job.deleteMany();
+  await prisma.tag.deleteMany();
   await prisma.user.deleteMany();
+
+  const tags = await Promise.all(
+    [
+      "React",
+      "TypeScript",
+      "remote",
+      "senior",
+      "junior",
+      "design",
+      "payments",
+      "kubernetes",
+      "analytics",
+      "writing",
+    ].map((label) => prisma.tag.create({ data: { label } }))
+  );
+  const tag = Object.fromEntries(tags.map((t) => [t.label, t]));
 
   const users = await Promise.all(
     [
-      { name: "Aarav Sharma", email: "aarav@ktree.test" },
-      { name: "Priya Patel", email: "priya@ktree.test" },
-      { name: "Rahul Verma", email: "rahul@ktree.test" },
-      { name: "Sneha Reddy", email: "sneha@ktree.test" },
-      { name: "Vikram Singh", email: "vikram@ktree.test" },
+      {
+        name: "Aarav Sharma",
+        email: "aarav@ktree.test",
+        role: "HIRING_MANAGER" as const,
+      },
+      {
+        name: "Priya Patel",
+        email: "priya@ktree.test",
+        role: "HIRING_MANAGER" as const,
+      },
+      {
+        name: "Rahul Verma",
+        email: "rahul@ktree.test",
+        role: "RECRUITER" as const,
+      },
+      {
+        name: "Sneha Reddy",
+        email: "sneha@ktree.test",
+        role: "RECRUITER" as const,
+      },
+      {
+        name: "Vikram Singh",
+        email: "vikram@ktree.test",
+        role: "RECRUITER" as const,
+      },
     ].map((u) => prisma.user.create({ data: u }))
   );
 
@@ -32,6 +71,9 @@ async function main() {
         description: "Build customer-facing React applications.",
         status: "OPEN",
         postedById: users[0].id,
+        tags: {
+          connect: [{ id: tag.React.id }, { id: tag.TypeScript.id }, { id: tag.senior.id }],
+        },
       },
     }),
     prisma.job.create({
@@ -42,6 +84,9 @@ async function main() {
         description: "Own end-to-end design for the core product.",
         status: "OPEN",
         postedById: users[1].id,
+        tags: {
+          connect: [{ id: tag.design.id }, { id: tag.remote.id }, { id: tag.senior.id }],
+        },
       },
     }),
     prisma.job.create({
@@ -52,6 +97,9 @@ async function main() {
         description: null,
         status: "PAUSED",
         postedById: users[0].id,
+        tags: {
+          connect: [{ id: tag.payments.id }, { id: tag.senior.id }],
+        },
       },
     }),
     prisma.job.create({
@@ -62,6 +110,9 @@ async function main() {
         description: "Drive the roadmap for our B2B platform.",
         status: "OPEN",
         postedById: users[2].id,
+        tags: {
+          connect: [{ id: tag.remote.id }, { id: tag.senior.id }],
+        },
       },
     }),
     prisma.job.create({
@@ -72,6 +123,9 @@ async function main() {
         description: "Lead top-of-funnel acquisition experiments.",
         status: "OPEN",
         postedById: users[1].id,
+        tags: {
+          connect: [{ id: tag.remote.id }, { id: tag.junior.id }],
+        },
       },
     }),
     prisma.job.create({
@@ -82,6 +136,9 @@ async function main() {
         description: null,
         status: "CLOSED",
         postedById: users[0].id,
+        tags: {
+          connect: [{ id: tag.kubernetes.id }, { id: tag.senior.id }],
+        },
       },
     }),
     prisma.job.create({
@@ -92,6 +149,9 @@ async function main() {
         description: "Build dashboards and surface insights.",
         status: "CLOSED",
         postedById: users[2].id,
+        tags: {
+          connect: [{ id: tag.analytics.id }, { id: tag.remote.id }],
+        },
       },
     }),
     prisma.job.create({
@@ -102,6 +162,9 @@ async function main() {
         description: "Document APIs and write developer guides.",
         status: "OPEN",
         postedById: users[3].id,
+        tags: {
+          connect: [{ id: tag.writing.id }, { id: tag.remote.id }],
+        },
       },
     }),
   ]);
@@ -274,7 +337,7 @@ async function main() {
   }
 
   console.log(
-    `Seeded: ${users.length} users, ${jobs.length} jobs, ${createdCandidates.length} candidates, ${interviews.length} interviews, ${notes.length} notes.`
+    `Seeded: ${users.length} users, ${tags.length} tags, ${jobs.length} jobs, ${createdCandidates.length} candidates, ${interviews.length} interviews, ${notes.length} notes.`
   );
 }
 

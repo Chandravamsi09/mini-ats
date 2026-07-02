@@ -1,65 +1,66 @@
 import Link from "next/link";
 import { prisma } from "@/lib/db";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { countActiveCandidates } from "@/lib/candidates";
+import { PageHeader } from "@/components/page-header";
+import { buttonVariants } from "@/components/ui/button";
+import { JobsList } from "@/components/jobs-list";
+import { EmptyState } from "@/components/empty-state";
+import { cn } from "@/lib/utils";
 
 export default async function JobsPage() {
   const jobs = await prisma.job.findMany({
     orderBy: { createdAt: "asc" },
+    include: {
+      tags: { orderBy: { label: "asc" } },
+      candidates: { select: { stage: true } },
+    },
   });
 
-  // NOTE: one query per job — fine for a small demo list, not fine at scale.
-  const rows = [];
-  for (const job of jobs) {
-    const candidates = await prisma.candidate.findMany({
-      where: { jobId: job.id },
-      select: { stage: true },
-    });
-    // BUG: counts HIRED candidates as "active" — only REJECTED should be excluded.
-    // A candidate who is HIRED is done; they should not count toward the active pipeline.
-    const activeCount = candidates.filter((c) => c.stage !== "REJECTED").length;
-    rows.push({ job, total: candidates.length, activeCount });
-  }
+  const allTags = await prisma.tag.findMany({
+    orderBy: { label: "asc" },
+    select: { label: true },
+  });
+
+  const rows = jobs.map((job) => ({
+    id: job.id,
+    title: job.title,
+    department: job.department,
+    location: job.location,
+    status: job.status,
+    tags: job.tags.map((t) => t.label),
+    activeCount: countActiveCandidates(job.candidates),
+    totalCount: job.candidates.length,
+  }));
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Jobs</h1>
-        <Button render={<Link href="/jobs/new">New Job</Link>} />
-      </div>
+    <div className="w-full min-w-0 space-y-6 sm:space-y-8">
+      <PageHeader
+        title="Jobs"
+        description="Manage postings, filters, and pipeline volume across roles."
+      >
+        <Link
+          href="/jobs/new"
+          className={cn(
+            buttonVariants(),
+            "min-h-10 transition-colors duration-200 ease-out"
+          )}
+        >
+          New Job
+        </Link>
+      </PageHeader>
 
-      <div className="grid gap-4">
-        {rows.map(({ job, total, activeCount }) => (
-          <Link key={job.id} href={`/jobs/${job.id}`}>
-            <Card className="transition-colors hover:bg-accent">
-              <CardHeader className="flex flex-row items-center justify-between">
-                <CardTitle className="flex items-center gap-3">
-                  <Badge
-                    variant={
-                      job.status === "OPEN"
-                        ? "default"
-                        : job.status === "PAUSED"
-                        ? "secondary"
-                        : "outline"
-                    }
-                  >
-                    {job.status}
-                  </Badge>
-                  {job.title}
-                </CardTitle>
-                <span className="text-sm text-muted-foreground">
-                  {activeCount} active / {total} total
-                </span>
-              </CardHeader>
-              <CardContent className="text-sm text-muted-foreground">
-                {job.department}
-                {job.location ? ` · ${job.location}` : ""}
-              </CardContent>
-            </Card>
+      {rows.length === 0 ? (
+        <EmptyState
+          title="No jobs yet"
+          description="Create your first job posting to start tracking candidates."
+        >
+          <Link href="/jobs/new" className={cn(buttonVariants(), "min-h-10")}>
+            New Job
           </Link>
-        ))}
-      </div>
+        </EmptyState>
+      ) : (
+        <JobsList jobs={rows} allTags={allTags.map((t) => t.label)} />
+      )}
     </div>
   );
 }

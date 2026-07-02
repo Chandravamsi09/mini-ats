@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { TagsInput } from "@/components/tags-input";
 import { createJob, updateJob, deleteJob } from "@/app/jobs/actions";
 
 type JobStatus = "OPEN" | "PAUSED" | "CLOSED";
@@ -27,6 +28,7 @@ type JobFormProps = {
     location: string | null;
     description: string | null;
     status: JobStatus;
+    tags: string[];
   };
 };
 
@@ -41,6 +43,8 @@ export function JobForm({ mode, initial }: JobFormProps) {
   const [location, setLocation] = useState(initial?.location ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [status, setStatus] = useState<JobStatus>(initial?.status ?? "OPEN");
+  const [tags, setTags] = useState<string[]>(initial?.tags ?? []);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -54,6 +58,7 @@ export function JobForm({ mode, initial }: JobFormProps) {
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
+    setFieldErrors({});
     setSubmitting(true);
     const fd = new FormData();
     fd.set("title", title);
@@ -61,6 +66,7 @@ export function JobForm({ mode, initial }: JobFormProps) {
     fd.set("location", location);
     fd.set("description", description);
     fd.set("status", status);
+    fd.set("tags", tags.join(", "));
     const result =
       mode === "create"
         ? await createJob(fd)
@@ -68,6 +74,7 @@ export function JobForm({ mode, initial }: JobFormProps) {
     // a successful action redirects; we only get here on failure
     if (result && !result.ok) {
       setError(result.error);
+      setFieldErrors(result.fieldErrors ?? {});
       setSubmitting(false);
     }
   }
@@ -93,7 +100,11 @@ export function JobForm({ mode, initial }: JobFormProps) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Senior Frontend Engineer"
+              aria-invalid={!!fieldErrors.title}
             />
+            {fieldErrors.title && (
+              <p className="text-sm text-destructive">{fieldErrors.title}</p>
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="department">Department</Label>
@@ -102,7 +113,11 @@ export function JobForm({ mode, initial }: JobFormProps) {
               value={department}
               onChange={(e) => setDepartment(e.target.value)}
               placeholder="Engineering"
+              aria-invalid={!!fieldErrors.department}
             />
+            {fieldErrors.department && (
+              <p className="text-sm text-destructive">{fieldErrors.department}</p>
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="location">Location</Label>
@@ -139,7 +154,11 @@ export function JobForm({ mode, initial }: JobFormProps) {
             />
           </div>
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          <TagsInput value={tags} onChange={setTags} />
+
+          {error && !Object.keys(fieldErrors).length && (
+            <p className="text-sm text-destructive">{error}</p>
+          )}
 
           <div className="flex gap-2">
             <Button type="submit" disabled={submitting}>

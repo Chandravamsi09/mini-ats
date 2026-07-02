@@ -1,36 +1,38 @@
 import { prisma } from "@/lib/db";
+import { PageHeader } from "@/components/page-header";
+import { CandidatesList } from "@/components/candidates-list";
+import { EmptyState } from "@/components/empty-state";
 
-// This page works but is intentionally rough — no filters, no empty state,
-// no loading state, plain table. It is the "before" the assessment improves.
 export default async function CandidatesPage() {
   const candidates = await prisma.candidate.findMany({
     orderBy: { createdAt: "desc" },
     include: { job: true },
   });
 
+  const rows = candidates.map((c) => ({
+    id: c.id,
+    name: c.name,
+    email: c.email,
+    stage: c.stage,
+    jobId: c.job.id,
+    jobTitle: c.job.title,
+  }));
+
   return (
-    <div>
-      <h1 className="text-2xl font-semibold">Candidates</h1>
-      <table className="mt-4 w-full text-left text-sm">
-        <thead>
-          <tr>
-            <th>Name</th>
-            <th>Email</th>
-            <th>Job</th>
-            <th>Stage</th>
-          </tr>
-        </thead>
-        <tbody>
-          {candidates.map((candidate) => (
-            <tr key={candidate.id}>
-              <td>{candidate.name}</td>
-              <td>{candidate.email}</td>
-              <td>{candidate.job.title}</td>
-              <td>{candidate.stage}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+    <div className="w-full min-w-0 space-y-6 sm:space-y-8">
+      <PageHeader
+        title="Candidates"
+        description="Pipeline across all roles. Open a profile to update stage, interviews, and notes."
+      />
+
+      {rows.length === 0 ? (
+        <EmptyState
+          title="No candidates yet"
+          description="Add candidates from a job detail page."
+        />
+      ) : (
+        <CandidatesList candidates={rows} />
+      )}
     </div>
   );
 }

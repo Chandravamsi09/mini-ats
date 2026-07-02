@@ -30,9 +30,10 @@ yarn-debug.log*
 yarn-error.log*
 .pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
-!.env
+# environment files
+.env
+.env.*
+!.env.example
 
 # vercel
 .vercel
@@ -41,6 +42,7 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# generated files
 /lib/generated/prisma
 
 # keep the seeded SQLite db committed for the assessment, but ignore the journal
